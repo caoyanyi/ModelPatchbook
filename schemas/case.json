@@ -1,0 +1,149 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "id",
+    "assistant",
+    "backend",
+    "backendVersion",
+    "modelId",
+    "os",
+    "launch",
+    "config",
+    "quantization",
+    "context",
+    "scenario",
+    "judge",
+    "category",
+    "title",
+    "symptom",
+    "before",
+    "after",
+    "steps",
+    "rollback",
+    "counter",
+    "source",
+    "date",
+    "code",
+    "chat",
+    "tool",
+    "assistantResult"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "assistant": {
+      "type": ["string", "null"],
+      "minLength": 1
+    },
+    "backend": {
+      "type": ["string", "null"],
+      "minLength": 1
+    },
+    "backendVersion": {
+      "type": ["string", "null"],
+      "minLength": 1
+    },
+    "modelId": {
+      "type": ["string", "null"],
+      "minLength": 1
+    },
+    "os": {
+      "type": ["string", "null"],
+      "minLength": 1
+    },
+    "launch": {
+      "type": ["string", "null"],
+      "minLength": 1
+    },
+    "config": {
+      "type": ["string", "null"],
+      "minLength": 1
+    },
+    "quantization": {
+      "type": ["string", "null"],
+      "minLength": 1
+    },
+    "context": {
+      "type": ["string", "null"],
+      "minLength": 1
+    },
+    "scenario": {
+      "type": ["string", "null"],
+      "minLength": 1
+    },
+    "judge": {
+      "type": ["string", "null"],
+      "minLength": 1
+    },
+    "category": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[^<>`\\r\\n]+$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[^<>`\\r\\n]+$"
+    },
+    "symptom": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[^<>`\\r\\n]+$"
+    },
+    "before": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[^<>`\\r\\n]+$"
+    },
+    "after": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[^<>`\\r\\n]+$"
+    },
+    "steps": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[^<>`\\r\\n]+$"
+    },
+    "rollback": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[^<>`\\r\\n]+$"
+    },
+    "counter": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[^<>`\\r\\n]+$"
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[^<>`\\r\\n]+$"
+    },
+    "code": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[^<>`\\r\\n]+$"
+    },
+    "date": {
+      "type": ["string", "null"],
+      "pattern": "^\\d{4}-\\d\\d-\\d\\d$"
+    },
+    "chat": {
+      "enum": ["pass", "fail", "skip", "unknown"]
+    },
+    "tool": {
+      "enum": ["pass", "fail", "skip", "unknown"]
+    },
+    "assistantResult": {
+      "enum": ["pass", "fail", "skip", "unknown"]
+    }
+  }
+}
