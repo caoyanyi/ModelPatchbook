@@ -4,6 +4,7 @@ import { createInterface } from "node:readline/promises";
 import { estimate, inspect, changes, Problem, profile } from "./profile.js";
 import { listModels, probe, reason, hints } from "./probe.js";
 import { labels, states, layers } from "./catalog.js";
+import { assistant } from "./assistant.js";
 
 const help = `ModelPatchbook — 本地 CLI / local CLI
   inspect PROFILE CONFIG [--version 1.2.27] [--source explicit]
@@ -11,7 +12,7 @@ const help = `ModelPatchbook — 本地 CLI / local CLI
   diff BASELINE PROFILE
   models PROFILE
   cost PROFILE INPUT_TOKENS OUTPUT_TOKENS
-  probe PROFILE [--record PRIVATE_RUN]
+  probe PROFILE [--assistant] [--record PRIVATE_RUN]
 网络请求逐次授权。配置与报告默认离线；不会修改输入文件。
 `;
 const json = (x) => JSON.stringify(x, null, 2);
@@ -54,6 +55,7 @@ function display(result) {
     下一步: hints[result.code],
     请求: result.requests,
     服务回报用量: result.usage,
+    助手用量: result.assistantUsage,
     预估费用: result.estimatedCost ?? "未知",
   });
 }
@@ -67,6 +69,7 @@ async function main() {
       version: { type: "string" },
       source: { type: "string" },
       record: { type: "string" },
+      assistant: { type: "boolean" },
     },
   });
   if (!cmd || cmd === "help") {
@@ -109,13 +112,14 @@ async function main() {
       });
       break;
     case "probe": {
-      const result = await probe(p, confirm);
+      let result = await probe(p, confirm);
+      if (flags.assistant) result = await assistant(p, result, confirm);
       display(result);
       if (flags.record)
         await save(flags.record, {
           schemaVersion: 1,
           at: new Date().toISOString(),
-          scenario: "endpoint-v1",
+          scenario: flags.assistant ? "read-v1" : "endpoint-v1",
           judge: "v1",
           profile: p,
           result,

@@ -96,14 +96,17 @@ export async function authorize(p, mode, confirm) {
   let count = 0;
   return {
     info,
-    request: async (body) => {
+    request: async (body, deadline) => {
       if (++count > info.requests) fail("LIMIT");
       const res = await fetch(info.url, {
         headers,
         redirect: "manual",
         method: body ? "POST" : "GET",
         body: body ? JSON.stringify(body) : undefined,
-        signal: AbortSignal.timeout(info.timeoutSec * 1000),
+        signal: AbortSignal.any([
+          AbortSignal.timeout(info.timeoutSec * 1000),
+          ...(deadline ? [deadline] : []),
+        ]),
       });
       if (res.status >= 300 && res.status < 400) fail("REDIRECT");
       if ([401, 403].includes(res.status)) fail("AUTH");
