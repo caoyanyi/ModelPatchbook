@@ -1,0 +1,117 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { probe, listModels, toolCall } from "../src/probe.js";
+import base from "../examples/vllm.json" with { type: "json" };
+const p = { ...base, modelId: "Org/Unknown:Q", alias: "not-sent" };
+const yes = async () => true;
+const fragment = (f) =>
+  "data: " +
+  JSON.stringify({
+    choices: [{ index: 0, delta: { tool_calls: [{ index: 0, ...f }] } }],
+  }) +
+  "\n\n";
+const first = fragment({
+  id: "call",
+  function: { name: "patch_lookup", arguments: '{"key":' },
+});
+const last = fragment({ function: { arguments: '"sample"}' } });
+const end =
+  'data: {"choices":[{"index":0,"finish_reason":"tool_calls","delta":{}}]}\n\ndata: [DONE]\n';
+test("SSE requires a complete unambiguous simulated call", () => {
+  assert.equal(toolCall(first + last + end).id, "call");
+  for (const body of [
+    last + first + end,
+    first + end,
+    first + last,
+    first + last + last + end,
+    (first + last + end).replace("lookup", "other"),
+  ])
+    assert.throws(() => toolCall(body));
+});
+test("no network on cancellation, invalid input, remote denial or missing auth", async (t) => {
+  const mock = t.mock.method(globalThis, "fetch", () => assert.fail());
+  await assert.rejects(
+    probe(p, () => false),
+    /CANCEL/,
+  );
+  await assert.rejects(
+    probe(
+      { ...p, baseURL: "https://example.org" },
+      (info) => !info.remoteHTTPS,
+    ),
+    /CANCEL/,
+  );
+  await assert.rejects(probe({ ...p, baseURL: "http://example.org" }, yes));
+  await assert.rejects(
+    probe(
+      { ...p, auth: { type: "bearer", env: "MPB_TEST_MISSING_VARIABLE" } },
+      yes,
+    ),
+    /AUTH/,
+  );
+  assert.equal(mock.mock.callCount(), 0);
+});
+test("no retry, no redirect, no leaking the response; distinguish path from model", async (t) => {
+  for (const [status, body, code] of [
+    [302, "", "REDIRECT"],
+    [429, "", "LIMIT"],
+    [403, "", "AUTH"],
+    [401, "", "AUTH"],
+    [404, "{}", "PATH"],
+    [404, '{"error":{"code":"model_not_found"}}', "MODEL"],
+    [200, "secret", "FORMAT"],
+    [0, "", "TIMEOUT"],
+  ]) {
+    const mock = t.mock.method(globalThis, "fetch", async () => {
+      if (!status) throw new DOMException("secret", "TimeoutError");
+      return new Response(body, { status });
+    });
+    const result = await probe(p, yes);
+    assert.equal(mock.mock.callCount(), 1);
+    assert.equal(mock.mock.calls[0].arguments[1].redirect, "manual");
+    assert.equal(result.code, code);
+    assert.equal(result.tool, "skip");
+    assert(!JSON.stringify(result).includes("secret"));
+    mock.mock.restore();
+  }
+});
+test("three calls, no context or alias, strict readback; stream can be disabled", async (t) => {
+  let wrong = false;
+  const bodies = [];
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    const body = JSON.parse(init.body);
+    bodies.push(body);
+    if (body.stream) return new Response(first + last + end);
+    const content =
+      body.messages.length === 1
+        ? body.messages[0].content.split(" ").at(-1)
+        : wrong
+          ? "no"
+          : body.messages.at(-1).content;
+    return Response.json({ choices: [{ message: { content } }] });
+  });
+  assert.equal((await probe(p, yes)).tool, "pass");
+  assert.equal(bodies.length, 3);
+  assert(
+    bodies.every(
+      (b) => b.model === p.modelId && !("context" in b) && !("alias" in b),
+    ),
+  );
+  wrong = true;
+  const result = await probe(p, yes);
+  assert.equal(result.tool, "fail");
+  assert.equal(result.assistantResult, "skip");
+  const noStream = await probe(
+    { ...p, probe: { ...p.probe, stream: false } },
+    yes,
+  );
+  assert.equal(noStream.requests, 1);
+  assert.equal(noStream.tool, "skip");
+});
+test("listing is independent of profile selection", async (t) => {
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ data: [{ id: "A" }] }),
+  );
+  assert.deepEqual(await listModels(p, yes), ["A"]);
+  assert.equal(p.modelId, "Org/Unknown:Q");
+});

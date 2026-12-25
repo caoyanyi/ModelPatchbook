@@ -1,0 +1,11 @@
+{
+  // Intentional model mismatch.
+  "model": "local/old",
+  "provider": {
+    "local": {
+      "npm": "@ai-sdk/openai-compatible",
+      "options": { "baseURL": "http://127.0.0.1:8000/v1" },
+      "models": { "Qwen/Qwen2.5-0.5B-Instruct": {} },
+    },
+  },
+}
