@@ -50,13 +50,18 @@ for (const c of cases) {
   );
 }
 const index = { stamp, cases, runs, reviews };
+const demo = readFileSync("docs/demo.cast", "utf8")
+  .trim()
+  .split("\n")
+  .slice(1)
+  .map((line) => JSON.parse(line));
 write("index.json", JSON.stringify(index));
 await build({
   entryPoints: ["web/app.js"],
   bundle: true,
   minify: true,
   outfile: "dist/app.js",
-  define: { BOOK: JSON.stringify(index) },
+  define: { BOOK: JSON.stringify(index), DEMO: JSON.stringify(demo) },
 });
 write("style.css", readFileSync("web/style.css"));
 for (const id of ["index", ...seen])

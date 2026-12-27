@@ -272,6 +272,39 @@ footer {
 .panel select {
   max-width: 100%;
 }
+.profile select {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+}
+pre {
+  white-space: pre-wrap;
+  color: #395379;
+  font-size: 13px;
+  margin: 16px 0 0;
+}
+details {
+  margin: 16px 0;
+  color: #51627f;
+}
+summary {
+  cursor: pointer;
+}
+.terminal {
+  background: #182542;
+  color: #e8f1ff;
+  padding: 20px;
+  border-radius: 10px;
+  min-height: 330px;
+}
+.hero p a {
+  font-size: 13px;
+  white-space: nowrap;
+}
+.fields label,
+.profile label {
+  min-width: 0;
+}
 @media (max-width: 900px) {
   #results,
   .facts,
