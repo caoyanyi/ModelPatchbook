@@ -7,6 +7,7 @@ import {
   states,
   evidence,
 } from "../src/catalog.js";
+import { bindFilters } from "./filters.js";
 const { stamp, cases, runs, reviews } = BOOK;
 for (const c of cases)
   c.status = evidence(
@@ -44,8 +45,7 @@ function handbook() {
         )
         .join("") || "<p>没有匹配案例，请清除筛选或手填本地档案。</p>";
   }
-  form.oninput = update;
-  form.onreset = () => queueMicrotask(update);
+  bindFilters(form, update);
   document.onkeydown = (e) => {
     if (e.key === "/" && e.target === document.body) {
       e.preventDefault();
