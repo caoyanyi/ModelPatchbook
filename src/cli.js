@@ -5,6 +5,9 @@ import { estimate, inspect, changes, Problem, profile } from "./profile.js";
 import { listModels, probe, reason, hints } from "./probe.js";
 import { labels, states, layers } from "./catalog.js";
 import { assistant } from "./assistant.js";
+import { history, importReport, redact } from "./reports.js";
+import { version } from "./catalog.js";
+import { randomUUID } from "node:crypto";
 
 const help = `ModelPatchbook — 本地 CLI / local CLI
   inspect PROFILE CONFIG [--version 1.2.27] [--source explicit]
@@ -13,6 +16,9 @@ const help = `ModelPatchbook — 本地 CLI / local CLI
   models PROFILE
   cost PROFILE INPUT_TOKENS OUTPUT_TOKENS
   probe PROFILE [--assistant] [--record PRIVATE_RUN]
+  history PRIVATE_RUN [PRIVATE_RUN ...]
+  export PRIVATE_RUN REPORT
+  import REPORT
 网络请求逐次授权。配置与报告默认离线；不会修改输入文件。
 `;
 const json = (x) => JSON.stringify(x, null, 2);
@@ -61,7 +67,7 @@ function display(result) {
 }
 async function main() {
   const {
-    positionals: [cmd, file, arg, extra],
+    positionals: [cmd, file, arg, extra, ...rest],
     values: flags,
   } = parseArgs({
     allowPositionals: true,
@@ -76,6 +82,26 @@ async function main() {
     console.log(help);
     return;
   }
+  if (cmd === "import") return show(importReport(await load(file)));
+  if (cmd === "export") {
+    const report = redact(await load(file));
+    if (
+      await confirm({
+        preview: report,
+        action: "仅保存至本机 / Save locally only",
+      })
+    )
+      await save(arg, report);
+    return;
+  }
+  if (cmd === "history")
+    return show(
+      history(
+        await Promise.all(
+          [file, arg, extra, ...rest].filter(Boolean).map(load),
+        ),
+      ),
+    );
   const p = await loadProfile(file);
   switch (cmd) {
     case "inspect":
@@ -119,6 +145,13 @@ async function main() {
         await save(flags.record, {
           schemaVersion: 1,
           at: new Date().toISOString(),
+          runId: randomUUID(),
+          environment: {
+            assistant: version,
+            os: process.platform,
+            arch: process.arch,
+            isolation: flags.assistant ? "docker-read-v1" : "none",
+          },
           scenario: flags.assistant ? "read-v1" : "endpoint-v1",
           judge: "v1",
           profile: p,

@@ -1,20 +1,18 @@
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { build } from "esbuild";
-import Ajv from "ajv";
+import { validate, validateSubmissions } from "./src/validate.js";
 import { identity, layers, labels, states, evidence } from "./src/catalog.js";
 const read = (file) => JSON.parse(readFileSync(file, "utf8"));
 const cases = read("data/cases.json"),
   runs = read("data/runs.json"),
   reviews = read("data/reviews.json");
-const ajv = new Ajv();
-const valid = ajv.compile(read("schemas/case.json"));
+validate(cases, runs, reviews);
+validateSubmissions("submissions");
 const stamp = new Date().toISOString().slice(0, 10);
 const seen = new Set();
 mkdirSync("dist", { recursive: true });
 const write = (file, data) => writeFileSync("dist/" + file, data);
 for (const c of cases) {
-  if (!valid(c) || seen.has(c.id))
-    throw Error(ajv.errorsText(valid.errors) + " / case id");
   seen.add(c.id);
   c.status = evidence(
     c,

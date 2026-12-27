@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "kind": "ModelPatchbook",
+  "source": "local-cli",
+  "model": "local-01",
+  "date": "2026-12-25",
+  "scenario": "endpoint-v1",
+  "judge": "v1",
+  "chat": "pass",
+  "tool": "fail",
+  "assistantResult": "skip",
+  "code": "TOOL"
+}
