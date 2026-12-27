@@ -10,6 +10,7 @@
     "build": "node build.js",
     "test": "node --test tests/*.test.js",
     "check": "npm test && npm run build",
+    "candidate": "npm run check && node candidate.js",
     "cli": "node src/cli.js"
   },
   "dependencies": {
