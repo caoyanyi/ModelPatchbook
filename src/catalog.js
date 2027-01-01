@@ -72,7 +72,12 @@ export function evidence(c, runs, review, now = Date.now()) {
   const history = runs
     .filter((r) => r.caseId === c.id && r.verified)
     .sort((a, b) => a.at.localeCompare(b.at));
-  const reviewed = review?.caseId === c.id && review.approved;
+  const reviewed =
+    review?.caseId === c.id &&
+    review.approved &&
+    !history.some(
+      (r) => r.person === review.reviewer && review.runs.includes(r.runId),
+    );
   // Same-day attempts retain their append order.
   const lastCounter = history.findLastIndex((r) => r.counter);
   const conflict = history.some(

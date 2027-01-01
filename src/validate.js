@@ -55,7 +55,11 @@ export function validate(cases, runs, reviews) {
       (r) => r.caseId === v.caseId && r.verified && r.at <= v.at,
     );
     requireSafe(
-      v.runs.every((id) => reviewed.some((r) => r.runId === id)) &&
+      v.runs.every((id) =>
+        reviewed.some(
+          (r) => r.runId === id && (!v.approved || r.person !== v.reviewer),
+        ),
+      ) &&
         v.resolved.every(
           (id) =>
             v.runs.includes(id) &&

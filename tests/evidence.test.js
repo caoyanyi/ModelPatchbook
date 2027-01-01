@@ -87,6 +87,12 @@ test("a third party counterexample requires a reviewed new assistant pass", () =
   );
   assert.equal(status([...rows, fresh], approval), "已推荐");
 });
+test("reviewer 1 cannot approve their own three runs alongside contributor 2", () => {
+  const own = { ...review, reviewer: 1 };
+  assert.throws(() => validate([c], runs, [own]));
+  validate([c], runs, [review]);
+  assert.notEqual(evidence(c, runs, own, Date.parse(c.date)), "已推荐");
+});
 test("search ranks exact records, unknown never exact", () => {
   assert.equal(search(cases, { q: "模型未找到" }).length, 2);
   assert.equal(search(cases, { ...c, context: null })[0].exact, false);
