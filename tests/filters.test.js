@@ -4,6 +4,19 @@ import { bindFilters } from "../web/filters.js";
 import { search } from "../src/catalog.js";
 import cases from "../data/cases.json" with { type: "json" };
 
+test("committing a focused search does not replace the card being tapped", () => {
+  const form = {};
+  let cards;
+  bindFilters(form, () => {
+    cards = search(cases, { q: "模型未找到" });
+  });
+  form.oninput();
+  const target = cards.find(({ c }) => c.backend === "Ollama");
+  assert.ok(target);
+  form.onchange?.();
+  assert.ok(cards.includes(target));
+});
+
 test("reset restores the count and all results before the native reset action", () => {
   const fields = [
     { name: "q", value: "模型未找到", defaultValue: "" },
