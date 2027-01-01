@@ -100,6 +100,42 @@ test("a substitute model is rejected even with correct text or valid SSE fragmen
     fetch.mock.restore();
   }
 });
+test("a rejected tool stream still counts reported usage, including a trailing usage chunk", async (t) => {
+  const price = { currency: "USD", input: 2, output: 4 };
+  const usage = { prompt_tokens: 10, completion_tokens: 5 };
+  const event = (data) => "data: " + JSON.stringify(data) + "\n\n";
+  for (const [identity, code, reported] of [
+    [event({ model: "other" }) + event({ model: p.modelId }), "MODEL", true],
+    ["", "UNKNOWN", true],
+    [event({ model: "other" }), "MODEL", false],
+  ]) {
+    const fetch = t.mock.method(globalThis, "fetch", async (_, { body }) => {
+      const { stream, messages, model } = JSON.parse(body);
+      if (stream) {
+        const tail = reported ? event({ choices: [], usage }) : "";
+        return new Response(
+          identity +
+            first +
+            last +
+            end.replace("data: [DONE]", tail + "data: [DONE]"),
+        );
+      }
+      const content = messages[0].content.split(" ").at(-1);
+      return Response.json({
+        model,
+        usage,
+        choices: [{ message: { content } }],
+      });
+    });
+    const result = await probe({ ...p, price }, yes);
+    assert.equal(result.code, code);
+    assert.equal(result.tool, code === "MODEL" ? "fail" : "unknown");
+    assert.equal(fetch.mock.callCount(), 2);
+    if (reported) assert.deepEqual(result.usage[1], { input: 10, output: 5 });
+    assert.equal(result.estimatedCost, reported ? 0.00008 : null);
+    fetch.mock.restore();
+  }
+});
 test("three calls, no context or alias, strict readback; stream can be disabled", async (t) => {
   let wrong = false;
   const bodies = [];

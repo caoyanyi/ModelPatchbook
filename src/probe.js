@@ -138,9 +138,9 @@ export async function authorize(p, mode, confirm) {
     },
   };
 }
-export function toolCall(text, modelId) {
+export function toolCall(text, modelId, recordUsage) {
   const calls = new Map();
-  let confirmed = false;
+  let modelError = modelId ? "UNKNOWN" : null;
   let done = false,
     finished = false,
     usage;
@@ -153,11 +153,12 @@ export function toolCall(text, modelId) {
       continue;
     }
     const msg = parse(data, "STREAM");
-    if (modelId && msg?.model != null) {
-      if (msg.model !== modelId) fail("MODEL");
-      confirmed = true;
-    }
     if (msg?.usage) usage = msg.usage;
+    if (modelError === "MODEL") continue;
+    if (modelId && msg?.model != null) {
+      modelError = msg.model === modelId ? null : "MODEL";
+      if (modelError) continue;
+    }
     const choice = msg?.choices?.[0];
     if (!choice) continue;
     if (finished || msg.choices.length !== 1 || choice.index !== 0)
@@ -182,8 +183,10 @@ export function toolCall(text, modelId) {
     if (choice.finish_reason)
       finished = ["tool_calls", "stop"].includes(choice.finish_reason);
   }
+  recordUsage?.(usage ?? null);
+  if (modelError === "MODEL") fail(modelError);
   if (!done || !finished) fail("STREAM");
-  if (modelId && !confirmed) fail("UNKNOWN");
+  if (modelError) fail(modelError);
   const call = calls.get(0);
   if (calls.size !== 1 || !call?.id || call.name !== "patch_lookup")
     fail("TOOL");
@@ -251,14 +254,14 @@ export async function probe(p, confirm) {
       },
     };
     const messages = [user(instruction)];
-    const { id, usage } = toolCall(
+    const { id } = toolCall(
       await send(messages, {
         stream: true,
         tools: [{ type: "function", function: fn }],
       }),
       info.modelId,
+      (usage) => result.usage.push(usage),
     );
-    result.usage.push(usage ?? null);
     messages.push(
       {
         role: "assistant",
