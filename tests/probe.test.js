@@ -75,20 +75,56 @@ test("no retry, no redirect, no leaking the response; distinguish path from mode
     mock.mock.restore();
   }
 });
+test("a substitute model is rejected even with correct text or valid SSE fragments", async (t) => {
+  for (const stage of [1, 2, 3]) {
+    let n = 0;
+    const fetch = t.mock.method(globalThis, "fetch", async (_, { body }) => {
+      const { stream, messages } = JSON.parse(body);
+      const model = ++n === stage ? "other" : p.modelId;
+      if (stream)
+        return new Response(
+          first +
+            last.replace("{", JSON.stringify({ model }).slice(0, -1) + ",") +
+            end,
+        );
+      const content =
+        n === 1
+          ? messages[0].content.split(" ").at(-1)
+          : messages.at(-1).content;
+      return Response.json({ model, choices: [{ message: { content } }] });
+    });
+    const result = await probe(p, yes);
+    assert.equal(result.code, "MODEL");
+    assert.equal(result.requests, stage);
+    assert.equal(result.assistantResult, "skip");
+    fetch.mock.restore();
+  }
+});
 test("three calls, no context or alias, strict readback; stream can be disabled", async (t) => {
   let wrong = false;
   const bodies = [];
   t.mock.method(globalThis, "fetch", async (url, init) => {
     const body = JSON.parse(init.body);
     bodies.push(body);
-    if (body.stream) return new Response(first + last + end);
+    if (body.stream)
+      return new Response(
+        "data: " +
+          JSON.stringify({ model: p.modelId }) +
+          "\n\n" +
+          first +
+          last +
+          end,
+      );
     const content =
       body.messages.length === 1
         ? body.messages[0].content.split(" ").at(-1)
         : wrong
           ? "no"
           : body.messages.at(-1).content;
-    return Response.json({ choices: [{ message: { content } }] });
+    return Response.json({
+      model: p.modelId,
+      choices: [{ message: { content } }],
+    });
   });
   assert.equal((await probe(p, yes)).tool, "pass");
   assert.equal(bodies.length, 3);

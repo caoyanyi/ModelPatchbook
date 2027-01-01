@@ -137,8 +137,9 @@ export async function authorize(p, mode, confirm) {
     },
   };
 }
-export function toolCall(text) {
+export function toolCall(text, modelId) {
   const calls = new Map();
+  let confirmed = false;
   let done = false,
     finished = false,
     usage;
@@ -151,6 +152,10 @@ export function toolCall(text) {
       continue;
     }
     const msg = parse(data, "STREAM");
+    if (modelId && msg?.model != null) {
+      if (msg.model !== modelId) fail("MODEL");
+      confirmed = true;
+    }
     if (msg?.usage) usage = msg.usage;
     const choice = msg?.choices?.[0];
     if (!choice) continue;
@@ -177,6 +182,7 @@ export function toolCall(text) {
       finished = ["tool_calls", "stop"].includes(choice.finish_reason);
   }
   if (!done || !finished) fail("STREAM");
+  if (modelId && !confirmed) fail("UNKNOWN");
   const call = calls.get(0);
   if (calls.size !== 1 || !call?.id || call.name !== "patch_lookup")
     fail("TOOL");
@@ -223,6 +229,8 @@ export async function probe(p, confirm) {
     result.usage.push(msg?.usage ?? null);
     const content = msg?.choices?.[0]?.message?.content;
     if (typeof content !== "string") fail("FORMAT");
+    if (msg.model == null) fail("UNKNOWN");
+    if (msg.model !== info.modelId) fail("MODEL");
     if (content.trim() !== expected) fail(code);
   };
   try {
@@ -247,6 +255,7 @@ export async function probe(p, confirm) {
         stream: true,
         tools: [{ type: "function", function: fn }],
       }),
+      info.modelId,
     );
     result.usage.push(usage ?? null);
     messages.push(
@@ -266,8 +275,9 @@ export async function probe(p, confirm) {
     await answer(messages, value, "TOOL");
     result.tool = "pass";
   } catch (err) {
-    result[result.chat === "pass" ? "tool" : "chat"] = "fail";
     result.code = reason(err);
+    result[result.chat === "pass" ? "tool" : "chat"] =
+      result.code === "UNKNOWN" ? "unknown" : "fail";
   } finally {
     result.usage = result.usage.map((u) => ({
       input: Number.isSafeInteger(u?.prompt_tokens) ? u.prompt_tokens : null,
