@@ -65,11 +65,16 @@ export function search(cases, query) {
         Number(b.c.status === "争议") - Number(a.c.status === "争议"),
     );
 }
+function passed(r) {
+  return !r.counter && layers.every((key) => r[key] === "pass");
+}
 export function evidence(c, runs, review, now = Date.now()) {
   const history = runs
     .filter((r) => r.caseId === c.id && r.verified)
     .sort((a, b) => a.at.localeCompare(b.at));
   const reviewed = review?.caseId === c.id && review.approved;
+  // Same-day attempts retain their append order.
+  const lastCounter = history.findLastIndex((r) => r.counter);
   const conflict = history.some(
     (r) =>
       r.counter &&
@@ -80,15 +85,23 @@ export function evidence(c, runs, review, now = Date.now()) {
         r.at <= review.at
       ),
   );
-  if (conflict) return "争议";
+  if (
+    conflict ||
+    (lastCounter >= 0 &&
+      !history
+        .slice(lastCounter + 1)
+        .some(
+          (r) =>
+            passed(r) && r.at <= review.at && review.runs.includes(r.runId),
+        ))
+  )
+    return "争议";
   const date = reviewed ? review.at : c.date;
   if (date && now - Date.parse(date) > 30 * 86400000) return "待复测";
   const streak = new Map();
   for (const r of history) {
     if (!r.person) continue;
-    const ok =
-      r.chat === "pass" && r.tool === "pass" && r.assistantResult === "pass";
-    streak.set(r.person, ok ? (streak.get(r.person) || 0) + 1 : 0);
+    streak.set(r.person, passed(r) ? (streak.get(r.person) || 0) + 1 : 0);
   }
   if (compare(c, c).length || !c.date) return "仅参考";
   const counts = [...streak.values()];

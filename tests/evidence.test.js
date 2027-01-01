@@ -60,6 +60,33 @@ test("review and expiry are independent from passing counts", () => {
     validate([{ ...c, title: "https://example.com" }], [], []),
   );
 });
+test("a third party counterexample requires a reviewed new assistant pass", () => {
+  const counter = {
+    ...runs[0],
+    person: 4,
+    runId: 7,
+    counter: true,
+    assistantResult: "fail",
+  };
+  const fresh = { ...runs[0], runId: 8 };
+  const rows = [...runs, counter];
+  const decision = {
+    ...review,
+    resolved: [7],
+    resolution: "Retested",
+    runs: [...review.runs, 7],
+  };
+  const status = (records, r = decision) =>
+    evidence(c, records, r, Date.parse(c.date));
+  assert.equal(status(rows), "争议");
+  assert.equal(status([...rows, fresh]), "争议");
+  const approval = { ...decision, runs: [...decision.runs, 8] };
+  assert.equal(
+    status([...rows, { ...fresh, assistantResult: "skip" }], approval),
+    "争议",
+  );
+  assert.equal(status([...rows, fresh], approval), "已推荐");
+});
 test("search ranks exact records, unknown never exact", () => {
   assert.equal(search(cases, { q: "模型未找到" }).length, 2);
   assert.equal(search(cases, { ...c, context: null })[0].exact, false);
