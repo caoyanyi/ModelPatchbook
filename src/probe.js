@@ -138,27 +138,44 @@ export async function authorize(p, mode, confirm) {
     },
   };
 }
-export function toolCall(text, modelId, recordUsage) {
-  const calls = new Map();
-  let modelError = modelId ? "UNKNOWN" : null;
+function readToolStream(text, modelId, recordUsage) {
+  const chunks = [];
   let done = false,
-    finished = false,
+    malformed = false,
     usage;
   for (const line of text.split(/\r?\n/)) {
     if (!line.startsWith("data:")) continue;
     const data = line.slice(5).trim();
-    if (done) fail("STREAM");
+    if (done) {
+      malformed = true;
+      break;
+    }
     if (data === "[DONE]") {
       done = true;
       continue;
     }
-    const msg = parse(data, "STREAM");
-    if (msg?.usage) usage = msg.usage;
-    if (modelError === "MODEL") continue;
-    if (modelId && msg?.model != null) {
-      modelError = msg.model === modelId ? null : "MODEL";
-      if (modelError) continue;
+    try {
+      const msg = JSON.parse(data);
+      if (msg?.usage) usage = msg.usage;
+      chunks.push(msg);
+    } catch {
+      malformed = true;
     }
+  }
+  recordUsage?.(usage ?? null);
+  if (
+    modelId &&
+    chunks.some((msg) => msg?.model != null && msg.model !== modelId)
+  )
+    fail("MODEL");
+  if (malformed || !done) fail("STREAM");
+  return { chunks, usage };
+}
+export function toolCall(text, modelId, recordUsage) {
+  const { chunks, usage } = readToolStream(text, modelId, recordUsage);
+  const calls = new Map();
+  let finished = false;
+  for (const msg of chunks) {
     const choice = msg?.choices?.[0];
     if (!choice) continue;
     if (finished || msg.choices.length !== 1 || choice.index !== 0)
@@ -183,10 +200,8 @@ export function toolCall(text, modelId, recordUsage) {
     if (choice.finish_reason)
       finished = ["tool_calls", "stop"].includes(choice.finish_reason);
   }
-  recordUsage?.(usage ?? null);
-  if (modelError === "MODEL") fail(modelError);
-  if (!done || !finished) fail("STREAM");
-  if (modelError) fail(modelError);
+  if (!finished) fail("STREAM");
+  if (modelId && !chunks.some((msg) => msg?.model === modelId)) fail("UNKNOWN");
   const call = calls.get(0);
   if (calls.size !== 1 || !call?.id || call.name !== "patch_lookup")
     fail("TOOL");

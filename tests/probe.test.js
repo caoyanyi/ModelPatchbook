@@ -28,6 +28,13 @@ test("SSE requires a complete unambiguous simulated call", () => {
   ])
     assert.throws(() => toolCall(body));
 });
+test("a confirmed model mismatch takes precedence over malformed trailing events", () => {
+  const mismatch = 'data: {"model":"other"}\n\n';
+  for (const suffix of ["data: invalid\n", end + "data: [DONE]\n"]) {
+    assert.throws(() => toolCall(mismatch + suffix, p.modelId), /MODEL/);
+    assert.throws(() => toolCall(first + last + suffix), /STREAM/);
+  }
+});
 test("no network on cancellation, invalid input, remote denial or missing auth", async (t) => {
   const mock = t.mock.method(globalThis, "fetch", () => assert.fail());
   await assert.rejects(
