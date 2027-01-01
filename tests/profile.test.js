@@ -1,4 +1,16 @@
 import test from "node:test";
+test("adding or removing both context and tools counts as two leaf changes", () => {
+  const group = { declared: { context: 8192, tools: true } };
+  for (const [before, after] of [
+    [{}, group],
+    [group, {}],
+  ]) {
+    assert.deepEqual(
+      changes(before, after).map((x) => x.field),
+      ["declared.context", "declared.tools"],
+    );
+  }
+});
 import assert from "node:assert/strict";
 import {
   profile,

@@ -194,6 +194,8 @@ export function inspect(text, p, cli = version, source = "unknown") {
 }
 export function changes(before, after, path = "") {
   if (before === after) return [];
+  if (before === undefined && after && typeof after === "object") before = {};
+  if (after === undefined && before && typeof before === "object") after = {};
   if (
     before &&
     after &&
