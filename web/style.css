@@ -117,6 +117,8 @@ p {
   color: #3456d7;
 }
 .search input {
+  min-width: 0;
+  margin-top: 0;
   border: none;
   padding: 0;
   height: 48px;
@@ -326,9 +328,12 @@ summary {
     display: none;
   }
   header .wrap {
-    gap: 12px;
+    flex-wrap: wrap;
+    gap: 0 8px;
     justify-content: space-between;
-    height: 62px;
+    height: auto;
+    min-height: 62px;
+    white-space: nowrap;
   }
   .brand {
     font-size: 16px;
@@ -339,6 +344,7 @@ summary {
   }
   nav {
     gap: 10px;
+    height: 48px;
   }
   nav a,
   .row a {
@@ -358,8 +364,9 @@ summary {
   .card {
     padding: 16px;
   }
-  .search input {
-    font-size: 14px;
+  .search {
+    padding: 0 10px;
+    gap: 8px;
   }
   #results,
   .profile {
@@ -374,5 +381,13 @@ summary {
   }
   footer {
     font-size: 11px;
+  }
+}
+@media (max-width: 360px) {
+  .brand {
+    font-size: 15px;
+  }
+  .brand svg {
+    width: 22px;
   }
 }

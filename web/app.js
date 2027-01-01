@@ -46,7 +46,8 @@ function demo() {
 function handbook() {
   main.innerHTML = `<section class="hero"><div class="kicker">OPENCODE &nbsp; / &nbsp; COMPATIBILITY</div><h1>模型兼容性手册</h1><p>从报错定位到具体版本。先核对差异，再改一项复测。</p>
 <svg class="art" viewBox="0 0 240 140" fill="none" aria-hidden="true">${[2, 1, 0].map((i) => `<path d="M123 ${6 + i * 23}l87 38-87 38-87-38z" fill="${["#395be5", "#9fb3ff", "#d8e3ff"][i]}" stroke="white" stroke-width="2"/>`).join("")}<path d="M99 42l18 9 29-16" stroke="white" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></section>
-<form id="filters"><label class="search"><svg width="21" height="21" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="9" r="7"/><path d="M14 14l6 6"/></svg><input name="q" placeholder="搜索报错、模型或案例编号，例如「模型未找到」" aria-label="搜索"><kbd>/</kbd></label>
+<form id="filters"><label class="search"><svg width="21" height="21" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="9" r="7"/><path d="M14 14l6 6"/></svg><input name="q" placeholder="搜索报错、模型或案例编号" aria-label="搜索" aria-describedby="search-example"><kbd>/</kbd></label>
+<small id="search-example">例如「模型未找到」</small>
 <div class="fields">${["backend", "assistant", "backendVersion", "modelId"].map((k) => `<label>${labels[k]}<input name="${k}" list="${k}" placeholder="全部"><datalist id="${k}">${options([...new Set(cases.map((c) => c[k]))])}</datalist></label>`).join("")}<button type="reset">清除筛选</button></div></form>
 <div class="row"><h2>排查案例 <small id="count"></small></h2><a href="#check">手填本地档案 →</a></div><div id="results"></div>`;
   main
