@@ -144,6 +144,32 @@ test("three calls, no context or alias, strict readback; stream can be disabled"
   assert.equal(noStream.requests, 1);
   assert.equal(noStream.tool, "skip");
 });
+test("a tool request cannot get a second 30s budget after a slow short answer", async (t) => {
+  const timers = [];
+  t.mock.method(AbortSignal, "timeout", () => {
+    const timer = new AbortController();
+    timers.push(timer);
+    return timer.signal;
+  });
+  t.mock.method(globalThis, "fetch", async (_, { body, signal }) => {
+    const { messages, stream } = JSON.parse(body);
+    if (stream) {
+      timers[0].abort(new DOMException("deadline", "TimeoutError"));
+      signal.throwIfAborted();
+      return new Response("unexpected extra budget");
+    }
+    const content = messages[0].content.split(" ").at(-1);
+    return Response.json({
+      model: p.modelId,
+      choices: [{ message: { content } }],
+    });
+  });
+  const result = await probe(p, yes);
+  assert.equal(result.chat, "pass");
+  assert.equal(result.code, "TIMEOUT");
+  assert.equal(result.requests, 2);
+  assert.equal(timers.length, 1);
+});
 test("listing is independent of profile selection", async (t) => {
   t.mock.method(globalThis, "fetch", async () =>
     Response.json({ data: [{ id: "A" }] }),

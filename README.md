@@ -43,7 +43,7 @@ node src/cli.js history first.private.json second.private.json
 node src/cli.js export first.private.json report.json
 ```
 
-请先核对目标和费用；每次操作须交互输入 YES，远程 HTTPS 再次确认。不要将密钥放入档案、URL 或命令行。Bearer 仅填环境变量名，例如 `"auth":{"type":"bearer","env":"MODEL_TOKEN"}`。每次最多 30 秒、128 输出 token；端点最多三次请求，列表单独一次。服务方可能另计费。不支持强制限额时不要使用付费路径。
+请先核对目标和费用；每次操作须交互输入 YES，远程 HTTPS 再次确认。不要将密钥放入档案、URL 或命令行。Bearer 仅填环境变量名，例如 `"auth":{"type":"bearer","env":"MODEL_TOKEN"}`。端点诊断共用最多 30 秒，最多三次请求，每次最多 128 输出 token，列表单独一次。服务方可能另计费。不支持强制限额时不要使用付费路径。
 
 Supply the full API prefix, without query, credentials or fragment. No automatic /v1, redirects or retries. The models list never changes selection. Synthetic requests only; no user files are sent. Do not authorize untrusted profiles. Use `"price":{"currency":"USD","input":2,"output":4}` and `node src/cli.js cost PROFILE 1000 500` for an estimate of 0.004 USD. Missing usage is unknown. Export previews a strict allowlist and writes locally only on confirmation. Only versioned ModelPatchbook reports can be imported; never publish a private run.
 

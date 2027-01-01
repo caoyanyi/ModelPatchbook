@@ -93,20 +93,21 @@ export async function authorize(p, mode, confirm) {
     }))
   )
     fail("CANCEL");
+  const budget =
+    mode === "probe" ? AbortSignal.timeout(info.timeoutSec * 1000) : null;
   let count = 0;
   return {
     info,
     request: async (body, deadline) => {
       if (++count > info.requests) fail("LIMIT");
+      const signal = budget ?? AbortSignal.timeout(info.timeoutSec * 1000);
+      signal.throwIfAborted();
       const res = await fetch(info.url, {
         headers,
         redirect: "manual",
         method: body ? "POST" : "GET",
         body: body ? JSON.stringify(body) : undefined,
-        signal: AbortSignal.any([
-          AbortSignal.timeout(info.timeoutSec * 1000),
-          ...(deadline ? [deadline] : []),
-        ]),
+        signal: deadline ? AbortSignal.any([signal, deadline]) : signal,
       });
       if (res.status >= 300 && res.status < 400) fail("REDIRECT");
       if ([401, 403].includes(res.status)) fail("AUTH");
