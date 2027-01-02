@@ -196,8 +196,12 @@ function check(main) {
     ...(output ? { output: +output } : {}),
   });
   cost.onsubmit = (e) => e.preventDefault();
-  cost.oninput = () => {
-    clearPreview();
+  cost.oninput = (e) => {
+    if (
+      !preview.hidden &&
+      ["input", "output", "currency"].includes(e.target.name)
+    )
+      clearPreview();
     const f = values(cost),
       amount = estimate(
         price(f),
