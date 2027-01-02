@@ -18,7 +18,9 @@ npm run candidate
 
 已解压的候选包无需安装依赖。直接打开 dist/index.html，搜索「模型未找到」，或打开 dist/ollama-id-01.html。首页可离线回放 30 秒终端实录。仓库中的 docs/cases 是固定日期快照，时效以实时生成的手册为准。
 
-In an extracted candidate, skip installation. Open dist/index.html directly for offline search, case links and the 30-second terminal recording. Run these commands from the project or candidate root:
+搜索 `moonlit-lab/tideglass:7b-q4` 没有案例时，可点「手填本地档案 · 带入 ID」填入空白 ID。仅对形如「组织/模型[:标签]」的候选项提供此操作，不要搜索密钥。手册与本地体检之间切换会在当前页面保留草稿，不写入网址或本地存储。先「验证并预览档案」，核对 JSON 后再确认下载；修改字段后须重新预览。
+
+In an extracted candidate, skip installation. Open dist/index.html directly for offline search, case links and the 30-second terminal recording. For an unmatched namespaced ID, explicitly choose to fill a blank ID in the local draft. Preview the private JSON before confirming the download. Run these commands from the project or candidate root:
 
 ```sh
 node src/cli.js inspect examples/ollama.json examples/opencode.jsonc --version 1.2.27 --source project

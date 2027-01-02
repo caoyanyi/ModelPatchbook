@@ -7,7 +7,7 @@ import {
   states,
   evidence,
 } from "../src/catalog.js";
-import { bindFilters } from "./filters.js";
+import { bindFilters, suggestedId } from "./filters.js";
 import {
   profile,
   inspect,
@@ -31,13 +31,19 @@ const esc = (x) =>
 const options = (values) =>
   values.map((x) => `<option>${esc(x)}</option>`).join("");
 const app = document.querySelector("#app");
-const brand = `<a href="./index.html" class="brand"><svg width="34" height="34" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#3456d7"/><path d="M7 10l11 4 11-4v15l-11 4-11-4z" fill="white"/><path d="M18 14v15M7 15l11 4 11-4" fill="none" stroke="#3456d7" stroke-width="2"/></svg>ModelPatchbook</a>`;
-app.innerHTML = `<header><div class="wrap">${brand}<nav><a href="./index.html" class="active">兼容手册</a><a href="./index.html#check">本地体检</a></nav><small class="safe">● 离线模式</small></div></header><main class="wrap"></main><footer class="wrap">ModelPatchbook &nbsp; / &nbsp; 快照 ${stamp} · Schema v1 <a href="./index.json" download>下载索引 ↓</a></footer>`;
+const home = detail ? "./index.html" : "#";
+const brand = `<a href="${home}" class="brand"><svg width="34" height="34" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#3456d7"/><path d="M7 10l11 4 11-4v15l-11 4-11-4z" fill="white"/><path d="M18 14v15M7 15l11 4 11-4" fill="none" stroke="#3456d7" stroke-width="2"/></svg>ModelPatchbook</a>`;
+app.innerHTML = `<header><div class="wrap">${brand}<nav><a href="${home}" class="active">兼容手册</a><a href="${detail ? "./index.html" : ""}#check">本地体检</a></nav><small class="safe">● 离线模式</small></div></header><main class="wrap"></main><footer class="wrap">ModelPatchbook &nbsp; / &nbsp; 快照 ${stamp} · Schema v1 <a href="./index.json" download>下载索引 ↓</a></footer>`;
 const main = app.querySelector("main");
+const draft = document.createElement("div");
+function profileDraft() {
+  if (!draft.hasChildNodes()) check(draft);
+  return draft;
+}
 let playback = [];
 function demo() {
   main.innerHTML =
-    '<section class="panel"><a href="./index.html">← 返回手册</a><h1>30 秒实录 · 定位配置不一致</h1><p>本机终端实录：检查两个项目片段，导入工具回读失败报告。不会执行命令。</p><button>重新播放</button><pre class="terminal"></pre></section>';
+    '<section class="panel"><a href="#">← 返回手册</a><h1>30 秒实录 · 定位配置不一致</h1><p>本机终端实录：检查两个项目片段，导入工具回读失败报告。不会执行命令。</p><button>重新播放</button><pre class="terminal"></pre></section>';
   const play = () => {
     playback.forEach(clearTimeout);
     const terminal = main.querySelector("pre");
@@ -71,9 +77,24 @@ function handbook() {
       .join("")}</div></details>`,
   );
   form.onsubmit = (e) => e.preventDefault();
+  const manual = main.querySelector('a[href="#check"]');
   function update() {
     const query = Object.fromEntries(new FormData(form));
     const results = search(cases, query);
+    const id = !results.length && suggestedId(query.q);
+    const canFill = id && !draft.querySelector("[name=modelId]")?.value;
+    manual.textContent = canFill ? "手填本地档案 · 带入 ID" : "手填本地档案 →";
+    manual.onclick = canFill
+      ? (event) => {
+          if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
+            return;
+          const field = profileDraft().querySelector("[name=modelId]");
+          if (!field.value) {
+            field.value = id;
+            field.dispatchEvent(new Event("input", { bubbles: true }));
+          }
+        }
+      : null;
     document.querySelector("#count").textContent = results.length + " 条";
     document.querySelector("#results").innerHTML =
       results
@@ -126,7 +147,7 @@ function article(c) {
       : "";
   };
 }
-function check() {
+function check(main) {
   const field = (label, name, attrs = "") =>
     `<label>${label}<input name="${name}" ${attrs}></label>`;
   const num = (label, name, attrs = "") =>
@@ -286,7 +307,7 @@ function render() {
     .forEach((el, i) => el.classList.toggle("active", local === Boolean(i)));
   if (detail) article(detail);
   else if (location.hash === "#demo") demo();
-  else if (local) check();
+  else if (local) main.replaceChildren(profileDraft());
   else handbook();
 }
 window.onhashchange = render;

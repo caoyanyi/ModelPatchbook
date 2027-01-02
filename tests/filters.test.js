@@ -1,8 +1,34 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { bindFilters } from "../web/filters.js";
+import { bindFilters, suggestedId } from "../web/filters.js";
 import { search } from "../src/catalog.js";
 import cases from "../data/cases.json" with { type: "json" };
+
+test("only suggest standalone namespaced model IDs, preserving exact spelling", () => {
+  for (const id of ["moonlit-lab/tideglass:7b-q4", "Org/Model_A.2"])
+    assert.equal(suggestedId(id), id);
+  for (const query of [
+    "",
+    "模型未找到",
+    "404/NotFound",
+    "HTTP/500",
+    "model/not-found",
+    "error/bad-id",
+    "model not found: lab/model",
+    "foo:bar",
+    "https://example.org/v1",
+    "/home/dev/private",
+    "lab/model?token=value",
+    "Bearer example",
+    "lab/sk-test",
+    "hf_example/model",
+    "org/model:token",
+    "org/api-key",
+    "org/name@host",
+    "x/<script>",
+  ])
+    assert.equal(suggestedId(query), "");
+});
 
 test("committing a focused search does not replace the card being tapped", () => {
   const form = {};
