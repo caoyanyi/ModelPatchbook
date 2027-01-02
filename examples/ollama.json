@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "name": "Qwen local",
+  "backend": "Ollama",
+  "backendVersion": "0.18.0",
+  "modelId": "qwen2.5:0.5b-instruct-q4_K_M",
+  "baseURL": "http://127.0.0.1:11434/v1",
+  "auth": {
+    "type": "none"
+  },
+  "declared": {
+    "context": 4096,
+    "tools": true
+  },
+  "probe": {
+    "stream": true,
+    "maxOutput": 128,
+    "timeoutSec": 30,
+    "temperature": 0
+  }
+}

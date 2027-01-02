@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "name": "Qwen vLLM",
+  "backend": "vLLM",
+  "backendVersion": "0.21.0+cpu",
+  "modelId": "Qwen/Qwen2.5-0.5B-Instruct",
+  "baseURL": "http://127.0.0.1:8000/v1",
+  "auth": {
+    "type": "none"
+  },
+  "declared": {
+    "context": 8192,
+    "tools": true
+  },
+  "probe": {
+    "stream": true,
+    "maxOutput": 128,
+    "timeoutSec": 30,
+    "temperature": 0
+  }
+}
