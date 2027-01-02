@@ -271,6 +271,15 @@ footer {
   background: #3456d7;
   color: white;
 }
+#model-error {
+  color: #a51f39;
+}
+#preview pre {
+  background: #f6f8fc;
+  border-radius: 10px;
+  padding: 16px;
+  margin: 12px 0;
+}
 .panel select {
   max-width: 100%;
 }

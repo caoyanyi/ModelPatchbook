@@ -41,6 +41,8 @@ export function destination(base) {
   );
   return { root: url.href.replace(/\/+$/, ""), remote };
 }
+export const modelIdError =
+  "请填写精确模型 ID（modelId），例如组织/模型:标签；不能留空或包含首尾空格。";
 export function profile(p) {
   fields(
     p,
@@ -63,7 +65,8 @@ export function profile(p) {
     "profile",
   );
   check(p.schemaVersion === 1, "schemaVersion：仅支持 v1");
-  for (const k of ["name", "backend", "modelId"]) check(clean(p[k]), k);
+  for (const k of ["name", "backend"]) check(clean(p[k]), k);
+  check(clean(p.modelId), modelIdError);
   for (const k of ["alias", "backendVersion", "quantization", "digest"])
     if (k in p && p[k] !== "") check(clean(p[k]), k);
   destination(p.baseURL);

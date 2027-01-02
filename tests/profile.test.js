@@ -22,6 +22,8 @@ import {
 import p from "../examples/ollama.json" with { type: "json" };
 
 test("profile preserves exact identity; rejects stray fields and invalid budgets", () => {
+  for (const modelId of ["", "   ", " Lab/Model:Q4", "Lab/Model:Q4 "])
+    assert.throws(() => profile({ ...p, modelId }), /请填写精确模型 ID/);
   assert.equal(
     profile({ ...p, modelId: "X/Case:Q", alias: "alias" }).modelId,
     "X/Case:Q",

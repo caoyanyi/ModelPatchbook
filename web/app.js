@@ -8,7 +8,13 @@ import {
   evidence,
 } from "../src/catalog.js";
 import { bindFilters } from "./filters.js";
-import { profile, inspect, estimate, Problem } from "../src/profile.js";
+import {
+  profile,
+  inspect,
+  estimate,
+  Problem,
+  modelIdError,
+} from "../src/profile.js";
 import { importReport } from "../src/reports.js";
 const { stamp, cases, runs, reviews } = BOOK;
 for (const c of cases)
@@ -130,7 +136,7 @@ function check() {
   main.innerHTML = `<section class="panel"><div class="kicker">LOCAL PROFILE</div><h1>本地体检</h1><p>只读取所选片段。不上传、不写回，也不访问模型端点。</p>
  <form class="profile">
  ${field("名称", "name", 'required value="本地模型"')}${field("后端", "backend", 'required value="Ollama"')}
- ${field("Base URL", "baseURL", 'required value="http://127.0.0.1:11434/v1"')}${field("精确模型 ID", "modelId", 'required placeholder="组织/模型:标签"')}
+ ${field("Base URL", "baseURL", 'required value="http://127.0.0.1:11434/v1"')}<label>精确模型 ID<input name="modelId" placeholder="组织/模型:标签" aria-required="true" aria-describedby="model-error"><span id="model-error" role="alert"></span></label>
  ${field("后端版本", "backendVersion")}${field("别名（仅展示）", "alias")}
  ${select("认证", "auth", ["none", "bearer"])}${field("环境变量名（勿填密钥）", "env")}
  ${num("声明上下文", "context", 'min="1"')}${num("运行读数", "observed", 'min="1"')}
@@ -138,12 +144,30 @@ function check() {
  ${num("输出上限", "maxOutput", 'required min="1" max="128" value="128"')}${num("超时（秒）", "timeoutSec", 'required min="1" max="30" value="30"')}
  ${num("温度", "temperature", 'min="0" max="2" step="any"')}${field("OpenCode 版本", "assistant", 'value="1.2.27"')}
  ${select("配置来源", "source", ["unknown", "user", "project", "explicit"])}${field("配置片段", "config", 'type="file" accept=".json,.jsonc"')}
- <button value="inspect">体检所选片段</button><button value="download">验证并下载档案 ↓</button>
- </form><pre id="notice" role="status"></pre></section>
+ <button value="inspect">体检所选片段</button><button value="preview">验证并预览档案</button>
+ </form><pre id="notice" role="status"></pre>
+ <section id="preview" hidden><h2>档案预览</h2><p>请核对以下 JSON，确认后再下载。档案包含本地地址，请勿公开。</p>
+ <pre></pre><button type="button">确认下载档案 ↓</button></section></section>
  <section class="panel"><h2>费用计算 · 每百万 token</h2><p>实际用量以服务回报为准，助手用量另计。下载档案时一并保存单价。</p>
  <form class="profile" id="cost">${num("输入单价", "input", 'min="0" step="any"')}${num("输出单价", "output", 'min="0" step="any"')}${num("输入 token", "inTokens", 'min="0"')}${num("输出 token", "outTokens", 'min="0"')}${field("币种", "currency", 'placeholder="USD" maxlength="3"')}<output>未知</output></form></section>
  <section class="panel"><h2>离线报告导入</h2><p>仅读取 ModelPatchbook v1，不改变证据等级。</p>${field("报告", "report", 'type="file" accept=".json"')}<pre id="report-out" role="status"></pre></section>`;
   const cost = main.querySelector("#cost");
+  const form = main.querySelector("form");
+  const out = main.querySelector("#notice");
+  const preview = main.querySelector("#preview");
+  const json = preview.querySelector("pre");
+  const model = form.elements.modelId;
+  const error = form.querySelector("#model-error");
+  const clearPreview = () => {
+    preview.hidden = true;
+    json.textContent = "";
+    out.textContent = "";
+  };
+  form.oninput = clearPreview;
+  model.oninput = () => {
+    error.textContent = "";
+    model.removeAttribute("aria-invalid");
+  };
   const values = (form) => Object.fromEntries(new FormData(form));
   const price = ({ input, output, currency }) => ({
     currency,
@@ -152,6 +176,7 @@ function check() {
   });
   cost.onsubmit = (e) => e.preventDefault();
   cost.oninput = () => {
+    clearPreview();
     const f = values(cost),
       amount = estimate(
         price(f),
@@ -163,8 +188,9 @@ function check() {
         ? "未知"
         : f.currency + " " + amount;
   };
-  main.querySelector("form").onsubmit = async (e) => {
+  form.onsubmit = async (e) => {
     e.preventDefault();
+    clearPreview();
     const f = values(e.target),
       c = values(cost);
     const p = {
@@ -190,7 +216,6 @@ function check() {
       },
       ...(c.currency || c.input || c.output ? { price: price(c) } : {}),
     };
-    const out = main.querySelector("#notice");
     try {
       profile(p);
       if (e.submitter?.value === "inspect") {
@@ -205,20 +230,32 @@ function check() {
           f.source,
         ).join("\n");
       } else {
-        const a = document.createElement("a");
-        const url = URL.createObjectURL(
-          new Blob([JSON.stringify(p, null, 2)], { type: "application/json" }),
-        );
-        a.href = url;
-        a.download = "model.private.json";
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-        out.textContent = "档案仅保存在本机。请用 CLI 单独确认网络检查。";
+        json.textContent = JSON.stringify(p, null, 2);
+        preview.hidden = false;
+        preview.scrollIntoView({ block: "nearest" });
       }
     } catch (err) {
+      if (err instanceof Problem && err.message === modelIdError) {
+        error.textContent = err.message;
+        model.setAttribute("aria-invalid", "true");
+        model.focus();
+        return;
+      }
       out.textContent =
         err instanceof Problem ? err.message : "无法读取所选片段。";
     }
+  };
+  preview.querySelector("button").onclick = () => {
+    if (preview.hidden) return;
+    const a = document.createElement("a");
+    const url = URL.createObjectURL(
+      new Blob([json.textContent], { type: "application/json" }),
+    );
+    a.href = url;
+    a.download = "model.private.json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    out.textContent = "档案仅保存在本机。请用 CLI 单独确认网络检查。";
   };
   main.querySelector("[name=report]").onchange = async (e) => {
     const f = e.target.files[0],
